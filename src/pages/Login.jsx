@@ -52,10 +52,6 @@ function Login() {
   const bookingDraft = location.state?.bookingDraft;
   const accountState = bookingDraft ? { bookingDraft } : undefined;
 
-  const bookingReturnUrl = bookingDraft?.vehicleId
-    ? `/vehicles/${encodeURIComponent(bookingDraft.vehicleId)}/book`
-    : null;
-
   return (
     <main className="bg-[#FAFAFA] px-5 py-12 sm:px-8 lg:py-20">
       <div
