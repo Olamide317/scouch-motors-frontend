@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+
+import { apiRequest, saveAuthSession } from "../services/api";
 
 function Login() {
   const [form, setForm] = useState({
@@ -8,7 +10,9 @@ function Login() {
   });
 
   const [showPassword, setShowPassword] = useState(false);
-  const [previewMessage, setPreviewMessage] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -18,14 +22,50 @@ function Login() {
       [name]: value,
     }));
 
-    setPreviewMessage(false);
+    setError("");
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
-    // Frontend preview only — no authentication yet.
-    setPreviewMessage(true);
+    if (loading) return;
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const result = await apiRequest("/api/auth/login", {
+        method: "POST",
+        body: {
+          email: form.email.trim(),
+          password: form.password,
+        },
+      });
+
+      if (!result?.token || !result?.user) {
+        throw new Error("Invalid login response.");
+      }
+
+      saveAuthSession(result.token, result.user);
+
+      const destination =
+        bookingDraft && /^[a-fA-F0-9]{24}$/.test(bookingDraft.vehicleId)
+          ? `/vehicles/${bookingDraft.vehicleId}/book`
+          : location.state?.from === "/admin" && result.user.role === "admin"
+            ? "/admin"
+            : location.state?.from === "/my-bookings"
+              ? "/my-bookings"
+              : "/";
+
+      navigate(destination, {
+        replace: true,
+        state: bookingDraft ? { bookingDraft } : undefined,
+      });
+    } catch (err) {
+      setError(err.message || "Unable to sign in.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   const inputClass = `
@@ -148,6 +188,23 @@ function Login() {
             </p>
           </div>
 
+          {location.state?.registrationSuccess && (
+            <div
+              role="status"
+              className="
+      mt-6 rounded-xl border border-green-200
+      bg-green-50 p-4 text-sm leading-6
+      text-green-800
+    "
+            >
+              <p className="font-semibold">Account created successfully!</p>
+
+              <p className="mt-1">
+                Your Scouch Motors account is ready. Sign in to continue.
+              </p>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="mt-8 space-y-6">
             {/* EMAIL */}
             <div>
@@ -225,27 +282,19 @@ function Login() {
             </div>
 
             {/* DEMO FEEDBACK */}
-            {previewMessage && (
-              <div
-                role="status"
-                className="
-                  rounded-xl
-                  bg-[#C2E8FF]/35
-                  p-4
-                  text-sm
-                  leading-6
-                  text-[#233D4D]
-                "
+            {error && (
+              <p
+                role="alert"
+                className="rounded-xl bg-red-50 p-4 text-sm text-red-700"
               >
-                This is a frontend preview. Login will become available when
-                authentication is connected to the backend. You have not been
-                signed in.
-              </div>
+                {error}
+              </p>
             )}
 
             {/* LOGIN BUTTON */}
             <button
               type="submit"
+              disabled={loading}
               className="
                 flex
                 min-h-[54px]
@@ -263,20 +312,24 @@ function Login() {
                 active:scale-[0.99]
               "
             >
-              Sign In
+              {loading ? "Signing In..." : "Sign In"}
             </button>
 
             {/* MOBILE REGISTER LINK */}
             <p className="text-center text-sm text-[#3D3D3D]/65 lg:hidden">
               Don't have an account?{" "}
-              <Link to="/register" state={accountState} className="font-semibold text-[#F87927]">
+              <Link
+                to="/register"
+                state={accountState}
+                className="font-semibold text-[#F87927]"
+              >
                 Register
               </Link>
             </p>
           </form>
 
           <p className="mt-7 text-center text-xs leading-5 text-[#3D3D3D]/50">
-            Frontend preview — secure authentication is not yet connected.
+            Secure sign-in is connected to the Scouch Motors server.
           </p>
         </section>
       </div>
