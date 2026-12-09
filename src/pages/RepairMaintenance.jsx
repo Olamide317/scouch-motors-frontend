@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { apiRequest } from "../services/api";
 import carRepair from "../assets/services/car-repair.png";
 
 const serviceTypes = [
@@ -12,7 +11,8 @@ const serviceTypes = [
   },
   {
     title: "Mechanical Repairs",
-    description: "Describe mechanical concerns and request an assessment.",
+    description:
+      "Describe mechanical concerns and request an assessment.",
     icon: "02",
   },
   {
@@ -43,9 +43,7 @@ const fieldClass =
 
 function RepairMaintenance() {
   const [form, setForm] = useState(initialForm);
-  const [submitting, setSubmitting] = useState(false);
-const [notice, setNotice] = useState("");
-const [submitError, setSubmitError] = useState("");
+  const [previewSubmitted, setPreviewSubmitted] = useState(false);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -55,55 +53,14 @@ const [submitError, setSubmitError] = useState("");
       [name]: value,
     }));
 
-    setNotice("");
-    setSubmitError("");
+    setPreviewSubmitted(false);
   }
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault();
 
-    if (submitting) return;
-
-    setNotice("");
-    setSubmitError("");
-
-    const payload = {
-      fullName: form.fullName.trim(),
-      email: form.email.trim(),
-      phone: form.phone.trim(),
-      vehicle: form.vehicle.trim(),
-      serviceType: form.serviceType,
-      description: form.description.trim(),
-    };
-
-    if (Object.values(payload).some((value) => !value)) {
-      setSubmitError("Please complete all required fields.");
-      return;
-    }
-
-    setSubmitting(true);
-
-    try {
-      const result = await apiRequest("/api/repair-enquiries", {
-        method: "POST",
-        body: payload,
-      });
-
-      if (result?.success !== true || !result?.enquiryId) {
-        throw new Error("Unexpected service enquiry response.");
-      }
-
-      setForm(initialForm);
-
-      setNotice(
-        "Your service enquiry was submitted successfully. " +
-          "Our team can now review your request.",
-      );
-    } catch (error) {
-      setSubmitError(error.message || "Unable to submit your service enquiry.");
-    } finally {
-      setSubmitting(false);
-    }
+    // Frontend preview only: no request is sent or stored.
+    setPreviewSubmitted(true);
   }
 
   return (
@@ -123,7 +80,9 @@ const [submitError, setSubmitError] = useState("");
                 Our Services
               </Link>
               <span>/</span>
-              <span className="text-white">Repair & Maintenance</span>
+              <span className="text-white">
+                Repair & Maintenance
+              </span>
             </nav>
 
             <p className="mt-12 text-sm font-semibold uppercase tracking-[0.18em] text-[#C2E8FF]">
@@ -135,8 +94,9 @@ const [submitError, setSubmitError] = useState("");
             </h1>
 
             <p className="mt-6 max-w-[580px] text-base leading-8 text-white/75">
-              Keep your vehicle in good condition with automotive care and
-              maintenance support. Tell us what you need, and our team can
+              Keep your vehicle in good condition with
+              automotive care and maintenance support.
+              Tell us what you need, and our team can
               review your service enquiry.
             </p>
 
@@ -174,9 +134,9 @@ const [submitError, setSubmitError] = useState("");
             </h2>
 
             <p className="mt-4 leading-7 text-[#3D3D3D]/70">
-              Select the type of service you're interested in. The exact
-              services available will be confirmed when your enquiry is
-              reviewed.
+              Select the type of service you're interested
+              in. The exact services available will be
+              confirmed when your enquiry is reviewed.
             </p>
           </div>
 
@@ -220,19 +180,24 @@ const [submitError, setSubmitError] = useState("");
             </h2>
 
             <p className="mt-5 max-w-[480px] leading-8 text-[#3D3D3D]/75">
-              Fill out the enquiry form with your vehicle information and a
-              description of what you need. Our team can review your request and
-              advise on the next steps.
+              Fill out the enquiry form with your vehicle
+              information and a description of what you
+              need. This will help our team understand
+              your request when online enquiries become
+              available.
             </p>
 
             <div className="mt-8 rounded-2xl border border-[#233D4D]/10 bg-white/60 p-5">
-              <h3 className="font-semibold text-[#233D4D]">How it will work</h3>
+              <h3 className="font-semibold text-[#233D4D]">
+                How it will work
+              </h3>
 
               <p className="mt-3 text-sm leading-7 text-[#3D3D3D]/75">
-                Submit your service enquiry for review. Our team can then
-                discuss service availability, next steps, and any applicable
-                quotation. Submitting an enquiry does not automatically confirm
-                an appointment.
+                Once the backend is connected, customers
+                will submit service enquiries for review.
+                The team will then confirm service
+                availability, next steps, and any
+                applicable quotation.
               </p>
             </div>
           </div>
@@ -244,10 +209,13 @@ const [submitError, setSubmitError] = useState("");
             </h3>
 
             <p className="mt-2 text-sm text-[#3D3D3D]/65">
-              Submit your service enquiry for our team to review..
+              Frontend preview — no enquiry will be sent yet.
             </p>
 
-            <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+            <form
+              onSubmit={handleSubmit}
+              className="mt-7 space-y-5"
+            >
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <label
@@ -354,7 +322,10 @@ const [submitError, setSubmitError] = useState("");
                   </option>
 
                   {serviceTypes.map((service) => (
-                    <option key={service.title} value={service.title}>
+                    <option
+                      key={service.title}
+                      value={service.title}
+                    >
                       {service.title}
                     </option>
                   ))}
@@ -383,46 +354,22 @@ const [submitError, setSubmitError] = useState("");
                 />
               </div>
 
-              {notice && (
+              {previewSubmitted && (
                 <p
                   role="status"
-                  className="
-      rounded-xl bg-green-50 p-4
-      text-sm leading-6 text-green-800
-    "
+                  className="rounded-xl bg-[#C2E8FF]/40 p-4 text-sm leading-6 text-[#233D4D]"
                 >
-                  {notice}
-                </p>
-              )}
-
-              {submitError && (
-                <p
-                  role="alert"
-                  className="
-      rounded-xl bg-red-50 p-4
-      text-sm leading-6 text-red-700
-    "
-                >
-                  {submitError}
+                  Your form is complete. This is a frontend
+                  preview, so the enquiry has not been
+                  submitted or saved.
                 </p>
               )}
 
               <button
                 type="submit"
-                disabled={submitting}
-                className="
-    flex min-h-[54px] w-full
-    items-center justify-center
-    rounded-xl bg-[#233D4D] px-6
-    font-semibold text-white
-    transition-colors hover:bg-[#34596F]
-    disabled:cursor-not-allowed
-    disabled:opacity-60
-  "
+                className="flex min-h-[54px] w-full items-center justify-center rounded-xl bg-[#233D4D] px-6 font-semibold text-white transition-colors hover:bg-[#34596F]"
               >
-                {submitting
-                  ? "Submitting Enquiry..."
-                  : "Submit Service Enquiry"}
+                Preview Service Enquiry
               </button>
             </form>
           </div>
