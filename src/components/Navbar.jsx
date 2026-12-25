@@ -117,7 +117,9 @@ function Navbar() {
           saveAuthUser(result.user);
 
           setVerifiedAdminToken(
-            result.user.role === "admin" ? sessionToken : null,
+            result.user.role === "admin" && result.user.isActive !== false
+              ? sessionToken
+              : null,
           );
         }
       } catch {

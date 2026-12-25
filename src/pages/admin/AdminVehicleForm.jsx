@@ -5,13 +5,13 @@ import { ArrowLeft, CarFront, Save } from "lucide-react";
 import { apiRequest } from "../../services/api";
 
 const categories = [
-  "sedan",
-  "suv",
-  "coupe",
-  "hatchback",
-  "pickup",
-  "van",
-  "luxury",
+  { value: "sedan", label: "Sedan" },
+  { value: "suv", label: "SUV" },
+  { value: "hatchback", label: "Hatchback" },
+  { value: "van", label: "Van (Buses)" },
+  { value: "pickup", label: "Pickup (Trucks)" },
+  { value: "coupe", label: "Coupe (Super Cars)" },
+  { value: "luxury", label: "Luxury Cars" },
 ];
 const transmissions = ["automatic", "manual"];
 const fuelTypes = ["petrol", "diesel", "hybrid", "electric"];
@@ -92,11 +92,18 @@ function SelectField({
         className={inputClass}
       >
         {optional && <option value="">Not specified</option>}
-        {options.map((option) => (
-          <option value={option} key={option}>
-            {option.replaceAll("_", " ")}
-          </option>
-        ))}
+        {options.map((option) => {
+          const optionValue = typeof option === "string" ? option : option.value;
+          const optionLabel =
+            typeof option === "string"
+              ? option.replaceAll("_", " ")
+              : option.label;
+          return (
+            <option value={optionValue} key={optionValue}>
+              {optionLabel}
+            </option>
+          );
+        })}
       </select>
     </label>
   );
@@ -300,22 +307,23 @@ function AdminVehicleForm() {
           <p role="status" className="font-semibold text-green-800">
             {saved.message}
           </p>
-          <Link
-            to="/admin/vehicles"
-            className="mt-5 inline-flex rounded-xl bg-[#233D4D] px-5 py-3 font-semibold text-white hover:bg-[#34596F]"
-          >
-            Return to Inventory
-          </Link>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <Link
+              to="/admin/vehicles"
+              className="inline-flex min-h-11 items-center rounded-xl bg-[#233D4D] px-5 py-3 font-semibold text-white hover:bg-[#34596F]"
+            >
+              Return to Inventory
+            </Link>
+            {saved.id && (
+              <Link
+                to={`/admin/vehicles/${saved.id}/manage`}
+                className="inline-flex min-h-11 items-center rounded-xl bg-[#F87927] px-5 py-3 font-semibold text-white hover:bg-[#E96D1B]"
+              >
+                Manage Images &amp; Availability
+              </Link>
+            )}
+          </div>
         </div>
-      )}
-
-      {saved?.id && (
-        <Link
-          to={`/admin/vehicles/${saved.id}/manage`}
-          className="ml-3 mt-5 inline-flex rounded-xl bg-[#F87927] px-5 py-3 font-semibold text-white hover:bg-[#E96D1B]"
-        >
-          Manage Images & Availability
-        </Link>
       )}
 
       {!loading && !loadError && !saved && (

@@ -8,15 +8,19 @@ import {
   Link,
   Navigate,
   Outlet,
+  useLocation,
 } from "react-router-dom";
 
 import {
   apiRequest,
   getAccessToken,
+  saveAuthUser,
   subscribeToAuthChanges,
 } from "../../services/api";
 
 function AdminGate() {
+  const location = useLocation();
+  const intendedDestination = `${location.pathname}${location.search}${location.hash}`;
   const token = useSyncExternalStore(
     subscribeToAuthChanges,
     getAccessToken
@@ -36,22 +40,54 @@ function AdminGate() {
     async function checkAccess() {
       try {
         const result = await apiRequest(
-          "/api/auth/admin-check",
+          "/api/auth/me",
           { authenticated: true }
         );
 
-        if (!active) return;
+        if (!active || getAccessToken() !== token) return;
+
+        const user = result?.user;
+
+        if (result?.success !== true || !user) {
+          setAccess({
+            token,
+            status: "denied",
+            message: "Unable to verify administrator account details.",
+          });
+          return;
+        }
+
+        saveAuthUser(user);
+
+        if (user.isActive !== true) {
+          setAccess({
+            token,
+            status: "denied",
+            message: "This account is inactive and cannot access the administrator workspace.",
+          });
+          return;
+        }
+
+        if (user.role !== "admin") {
+          setAccess({
+            token,
+            status: "denied",
+            message: "This account does not have administrator permissions.",
+          });
+          return;
+        }
 
         setAccess({
           token,
-          status:
-            result?.success === true
-              ? "allowed"
-              : "denied",
+          status: "allowed",
           message: "",
         });
       } catch (error) {
         if (!active) return;
+
+        // If 401 cleared the session token, the useSyncExternalStore
+        // subscription will redirect to /login automatically.
+        if (!getAccessToken()) return;
 
         setAccess({
           token,
@@ -75,7 +111,7 @@ function AdminGate() {
       <Navigate
         to="/login"
         replace
-        state={{ from: "/admin" }}
+        state={{ from: intendedDestination }}
       />
     );
   }

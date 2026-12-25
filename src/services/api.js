@@ -6,6 +6,69 @@ const TOKEN_KEY = "scouch_access_token";
 const USER_KEY = "scouch_auth_user";
 const AUTH_CHANGED_EVENT = "scouch:auth-changed";
 
+export class ApiError extends Error {
+  constructor(message, { status = 0, data = null } = {}) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.data = data;
+  }
+}
+
+const DEFAULT_ERROR_MESSAGES = {
+  400: "The submitted request is invalid. Please check your entries.",
+  401: "Your session has expired or is invalid. Please sign in again.",
+  403: "You do not have permission to perform this action.",
+  404: "The requested resource could not be found.",
+  409: "This action conflicts with the current booking or vehicle state.",
+  503: "The service is temporarily unavailable. Please try again shortly.",
+};
+
+function sanitizeErrorMessage(rawMessage, status) {
+  if (typeof rawMessage !== "string" || !rawMessage.trim()) {
+    return DEFAULT_ERROR_MESSAGES[status] || `Request failed (${status || "network"})`;
+  }
+
+  const trimmed = rawMessage.trim();
+
+  // Never surface raw HTML pages or server stack traces in the UI.
+  if (
+    trimmed.startsWith("<") ||
+    /\n\s*at\s+\S+/.test(trimmed) ||
+    trimmed.length > 400
+  ) {
+    return DEFAULT_ERROR_MESSAGES[status] || "An unexpected server error occurred.";
+  }
+
+  return trimmed;
+}
+
+function pickSafeErrorData(data) {
+  if (!data || typeof data !== "object") return null;
+
+  const safe = {};
+  const allowedFields = [
+    "reason",
+    "reference",
+    "outcome",
+    "idempotent",
+    "reconciliationRequired",
+    "reconciliationReason",
+    "booking",
+    "payment",
+    "lock",
+    "auditEntry",
+  ];
+
+  for (const field of allowedFields) {
+    if (data[field] !== undefined) {
+      safe[field] = data[field];
+    }
+  }
+
+  return Object.keys(safe).length > 0 ? safe : null;
+}
+
 // Read the current authentication token.
 export function getAccessToken() {
   return sessionStorage.getItem(TOKEN_KEY);
@@ -129,7 +192,7 @@ export async function apiRequest(
     requestToken = getAccessToken();
 
     if (!requestToken) {
-      throw new Error("Please sign in to continue.");
+      throw new ApiError("Please sign in to continue.", { status: 401 });
     }
 
     headers.Authorization = `Bearer ${requestToken}`;
@@ -144,7 +207,10 @@ export async function apiRequest(
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
   } catch {
-    throw new Error("Unable to connect to the backend.");
+    throw new ApiError(
+      "Unable to connect to the Scouch Motors server. Please check your connection and try again.",
+      { status: 0 },
+    );
   }
 
   const data = await response.json().catch(() => null);
@@ -159,7 +225,11 @@ export async function apiRequest(
       clearAccessToken();
     }
 
-    throw new Error(data?.message || `Request failed (${response.status})`);
+    const message = sanitizeErrorMessage(data?.message, response.status);
+    throw new ApiError(message, {
+      status: response.status,
+      data: pickSafeErrorData(data),
+    });
   }
 
   return data;
@@ -167,13 +237,13 @@ export async function apiRequest(
 
 export async function uploadMultipart(path, formData) {
   if (!(formData instanceof FormData)) {
-    throw new Error("A valid upload form is required.");
+    throw new ApiError("A valid upload form is required.", { status: 400 });
   }
 
   const token = getAccessToken();
 
   if (!token) {
-    throw new Error("Please sign in to continue.");
+    throw new ApiError("Please sign in to continue.", { status: 401 });
   }
 
   let response;
@@ -187,7 +257,10 @@ export async function uploadMultipart(path, formData) {
       body: formData,
     });
   } catch {
-    throw new Error("Unable to connect to the backend.");
+    throw new ApiError(
+      "Unable to connect to the Scouch Motors server. Please check your connection and try again.",
+      { status: 0 },
+    );
   }
 
   const data = await response.json().catch(() => null);
@@ -197,9 +270,14 @@ export async function uploadMultipart(path, formData) {
       clearAccessToken();
     }
 
-    throw new Error(
-      data?.message || `Image upload failed (${response.status})`,
+    const message = sanitizeErrorMessage(
+      data?.message || (response.ok ? undefined : `Image upload failed (${response.status})`),
+      response.status,
     );
+    throw new ApiError(message, {
+      status: response.status,
+      data: pickSafeErrorData(data),
+    });
   }
 
   return data;

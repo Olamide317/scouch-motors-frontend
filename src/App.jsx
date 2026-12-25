@@ -11,9 +11,11 @@ import AdminLayout from "./components/admin/AdminLayout";
 import AdminOverview from "./pages/admin/AdminOverview";
 import AdminEnquiries from "./pages/admin/AdminEnquiries";
 import AdminBookings from "./pages/admin/AdminBookings";
+import AdminPaymentReconciliation from "./pages/admin/AdminPaymentReconciliation";
 import AdminVehicles from "./pages/admin/AdminVehicles";
 import AdminVehicleForm from "./pages/admin/AdminVehicleForm";
 import AdminVehicleOperations from "./pages/admin/AdminVehicleOperations";
+import AdminNotFound from "./pages/admin/AdminNotFound";
 
 import Home from "./pages/Home";
 import VehicleDetails from "./pages/VehicleDetails";
@@ -76,6 +78,16 @@ function App() {
 
             <Route path="bookings" element={<AdminBookings />} />
 
+            <Route
+              path="reconciliation"
+              element={<AdminPaymentReconciliation />}
+            />
+
+            <Route
+              path="payment-reconciliation"
+              element={<AdminPaymentReconciliation />}
+            />
+
             <Route path="vehicles" element={<AdminVehicles />} />
 
             <Route path="vehicles/new" element={<AdminVehicleForm />} />
@@ -86,6 +98,8 @@ function App() {
               path="vehicles/:id/manage"
               element={<AdminVehicleOperations />}
             />
+
+            <Route path="*" element={<AdminNotFound />} />
           </Route>
         </Route>
       </Routes>

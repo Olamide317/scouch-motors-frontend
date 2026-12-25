@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { apiRequest, saveAuthSession } from "../services/api";
+import { resolvePostLoginRedirect } from "../utils/authRedirect";
 
 function Login() {
   const [form, setForm] = useState({
@@ -13,6 +14,8 @@ function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const bookingDraft = location.state?.bookingDraft;
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -48,14 +51,11 @@ function Login() {
 
       saveAuthSession(result.token, result.user);
 
-      const destination =
-        bookingDraft && /^[a-fA-F0-9]{24}$/.test(bookingDraft.vehicleId)
-          ? `/vehicles/${bookingDraft.vehicleId}/book`
-          : location.state?.from === "/admin" && result.user.role === "admin"
-            ? "/admin"
-            : location.state?.from === "/my-bookings"
-              ? "/my-bookings"
-              : "/";
+      const destination = resolvePostLoginRedirect({
+        from: location.state?.from,
+        bookingDraft,
+        userRole: result.user.role,
+      });
 
       navigate(destination, {
         replace: true,
@@ -88,8 +88,6 @@ function Login() {
     focus:ring-[#F87927]/10
   `;
 
-  const location = useLocation();
-  const bookingDraft = location.state?.bookingDraft;
   const accountState = bookingDraft ? { bookingDraft } : undefined;
 
   return (

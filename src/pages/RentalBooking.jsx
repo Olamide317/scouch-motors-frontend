@@ -108,20 +108,9 @@ function RentalBooking() {
     savedDraft?.returnTime ?? "10:00"
   );
 
-  // ARRANGEMENT STATES
-  const [pickupMethod, setPickupMethod] = useState(
-    savedDraft?.pickupMethod ?? "office"
-  );
-  const [returnMethod, setReturnMethod] = useState(
-    savedDraft?.returnMethod ?? "office"
-  );
-
-  const [deliveryAddress, setDeliveryAddress] = useState(
-    savedDraft?.deliveryAddress ?? ""
-  );
-  const [collectionAddress, setCollectionAddress] = useState(
-    savedDraft?.collectionAddress ?? ""
-  );
+  // ARRANGEMENT STATES (Office pickup and return only)
+  const pickupMethod = "office";
+  const returnMethod = "office";
   const [notes, setNotes] = useState(savedDraft?.notes ?? "");
 
   // QUOTATION AND SUBMISSION STATES
@@ -373,8 +362,6 @@ function RentalBooking() {
       returnTime,
       pickupMethod,
       returnMethod,
-      deliveryAddress,
-      collectionAddress,
       notes,
     };
   }
@@ -405,7 +392,14 @@ function RentalBooking() {
         returnAt: period.returnAt,
       });
 
-      if (!response.booking?.id) {
+      const createdBookingId =
+        typeof response.booking?.id === "string"
+          ? response.booking.id.trim()
+          : response.booking?.id != null
+            ? String(response.booking.id).trim()
+            : "";
+
+      if (!createdBookingId) {
         throw new Error(
           "Booking response is missing its ID."
         );
@@ -415,6 +409,9 @@ function RentalBooking() {
       // not a confirmed reservation.
       navigate("/my-bookings", {
         replace: true,
+        state: {
+          bookingSubmittedId: createdBookingId,
+        },
       });
     } catch (error) {
       // If the token expired, preserve the booking draft.
@@ -591,8 +588,8 @@ function RentalBooking() {
               </h2>
 
               <p className="mt-2 text-sm text-[#3D3D3D]/65">
-                Only office pickup and return are currently
-                supported for submitted bookings.
+                All rentals currently operate via Scouch Motors office pickup and
+                office return.
               </p>
 
               {/* PICKUP ARRANGEMENT */}
@@ -607,44 +604,13 @@ function RentalBooking() {
                 <select
                   id="pickup-method"
                   value={pickupMethod}
-                  onChange={(e) =>
-                    setPickupMethod(e.target.value)
-                  }
-                  className="w-full rounded-xl border border-[#EAECF0] bg-white p-3 outline-none focus:border-[#F87927]"
+                  disabled
+                  className="w-full rounded-xl border border-[#EAECF0] bg-[#FAFAFA] p-3 text-[#233D4D] outline-none"
                 >
                   <option value="office">
                     Collect from Scouch Motors Office
                   </option>
-                  <option value="delivery">
-                    Request Vehicle Delivery (not yet supported)
-                  </option>
                 </select>
-
-                {pickupMethod === "delivery" && (
-                  <div className="mt-4">
-                    <label
-                      htmlFor="delivery-address"
-                      className="mb-2 block text-sm font-medium text-[#233D4D]"
-                    >
-                      Delivery Address
-                    </label>
-
-                    <textarea
-                      id="delivery-address"
-                      rows={3}
-                      value={deliveryAddress}
-                      onChange={(e) =>
-                        setDeliveryAddress(e.target.value)
-                      }
-                      placeholder="Enter the requested delivery address"
-                      className="w-full resize-y rounded-xl border border-[#EAECF0] p-3 outline-none focus:border-[#F87927]"
-                    />
-
-                    <p className="mt-2 text-sm text-[#F87927]">
-                      Delivery booking is not enabled yet.
-                    </p>
-                  </div>
-                )}
               </div>
 
               {/* RETURN ARRANGEMENT */}
@@ -659,57 +625,14 @@ function RentalBooking() {
                 <select
                   id="return-method"
                   value={returnMethod}
-                  onChange={(e) =>
-                    setReturnMethod(e.target.value)
-                  }
-                  className="w-full rounded-xl border border-[#EAECF0] bg-white p-3 outline-none focus:border-[#F87927]"
+                  disabled
+                  className="w-full rounded-xl border border-[#EAECF0] bg-[#FAFAFA] p-3 text-[#233D4D] outline-none"
                 >
                   <option value="office">
                     Return to Scouch Motors Office
                   </option>
-                  <option value="collection">
-                    Request Vehicle Collection (not yet supported)
-                  </option>
                 </select>
-
-                {returnMethod === "collection" && (
-                  <div className="mt-4">
-                    <label
-                      htmlFor="collection-address"
-                      className="mb-2 block text-sm font-medium text-[#233D4D]"
-                    >
-                      Collection Address
-                    </label>
-
-                    <textarea
-                      id="collection-address"
-                      rows={3}
-                      value={collectionAddress}
-                      onChange={(e) =>
-                        setCollectionAddress(e.target.value)
-                      }
-                      placeholder="Enter the requested collection address"
-                      className="w-full resize-y rounded-xl border border-[#EAECF0] p-3 outline-none focus:border-[#F87927]"
-                    />
-
-                    <p className="mt-2 text-sm text-[#F87927]">
-                      Collection booking is not enabled yet.
-                    </p>
-                  </div>
-                )}
               </div>
-
-              {/* UNSUPPORTED ARRANGEMENTS */}
-              {unsupportedMethod && (
-                <p
-                  role="alert"
-                  className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800"
-                >
-                  Select office pickup and office return
-                  to submit a request. Delivery and
-                  collection are not available yet.
-                </p>
-              )}
 
               {/* ADDITIONAL NOTES */}
               <div className="mt-6">

@@ -16,6 +16,7 @@ import bmwLogo from "../assets/vehicles/brands/bmw.png";
 const categories = [
   "Sedan",
   "SUV",
+  "Hatchback",
   "Buses",
   "Trucks",
   "Super Cars",
@@ -32,16 +33,32 @@ const manufacturers = [
   { name: "BMW", logo: bmwLogo },
 ];
 
+const CATEGORY_MAP = {
+  sedan: "Sedan",
+  suv: "SUV",
+  hatchback: "Hatchback",
+  van: "Buses",
+  buses: "Buses",
+  pickup: "Trucks",
+  trucks: "Trucks",
+  coupe: "Super Cars",
+  "super cars": "Super Cars",
+  luxury: "Luxury Cars",
+  "luxury cars": "Luxury Cars",
+  "luxury suv": "Luxury Cars",
+  "luxury sedan": "Luxury Cars",
+};
+
 // NORMALIZE CATEGORY LABELS
 function getCategory(vehicle) {
-  if (
-    vehicle.category === "Luxury SUV" ||
-    vehicle.category === "Luxury Sedan"
-  ) {
-    return "Luxury Cars";
+  if (typeof vehicle?.category !== "string") {
+    return vehicle?.category ?? "";
   }
 
-  return vehicle.category;
+  const trimmed = vehicle.category.trim();
+  const normalized = trimmed.toLowerCase();
+
+  return CATEGORY_MAP[normalized] ?? trimmed;
 }
 
 // GET VEHICLE MANUFACTURER
@@ -56,8 +73,8 @@ function Vehicles({ browseMode = false, featured = false }) {
   const search = browseMode ? (searchParams.get("q") ?? "") : homepageSearch;
 
   // FILTER STATES
-  const [activeCategory, setActiveCategory] = useState("Sedan");
-  const [activeBrand, setActiveBrand] = useState("Lexus");
+  const [activeCategory, setActiveCategory] = useState(null);
+  const [activeBrand, setActiveBrand] = useState(null);
   const [showAll, setShowAll] = useState(true);
 
   // SORTING STATE
@@ -190,26 +207,51 @@ function Vehicles({ browseMode = false, featured = false }) {
     }
   }
 
+  const isGlobalView = showAll || search.trim() !== "";
+
+  const hasActiveFilters =
+    !showAll ||
+    activeCategory !== null ||
+    activeBrand !== null ||
+    search.trim() !== "";
+
   // CATEGORY FILTER
   function handleCategory(category) {
+    const isCurrentlySelected = !isGlobalView && activeCategory === category;
+
+    if (isCurrentlySelected) {
+      if (search !== "") {
+        handleSearch("");
+      }
+      setActiveCategory(null);
+      setActiveBrand(null);
+      setShowAll(true);
+      return;
+    }
+
     setActiveCategory(category);
+    setActiveBrand(null);
     handleSearch("");
     setShowAll(false);
-
-    // Select a manufacturer that has vehicles in this category.
-    const firstMatchingBrand = manufacturers.find((manufacturer) =>
-      vehicles.some(
-        (vehicle) =>
-          getCategory(vehicle) === category &&
-          getBrand(vehicle).toLowerCase() === manufacturer.name.toLowerCase(),
-      ),
-    );
-
-    setActiveBrand(firstMatchingBrand?.name ?? null);
   }
 
   // MANUFACTURER FILTER
   function handleBrand(brand) {
+    const isCurrentlySelected =
+      !isGlobalView &&
+      activeBrand !== null &&
+      activeBrand.toLowerCase() === brand.toLowerCase();
+
+    if (isCurrentlySelected) {
+      if (search !== "") {
+        handleSearch("");
+      }
+      setActiveBrand(null);
+      setActiveCategory(null);
+      setShowAll(true);
+      return;
+    }
+
     setActiveBrand(brand);
     setActiveCategory(null);
     handleSearch("");
@@ -219,13 +261,11 @@ function Vehicles({ browseMode = false, featured = false }) {
   // RESET FILTERS
   function resetFilters() {
     handleSearch("");
-    setActiveCategory("Sedan");
-    setActiveBrand("Lexus");
+    setActiveCategory(null);
+    setActiveBrand(null);
     setShowAll(true);
     setSortBy("default");
   }
-
-  const isGlobalView = showAll || search.trim() !== "";
 
   return (
     <section
@@ -353,7 +393,7 @@ function Vehicles({ browseMode = false, featured = false }) {
               lg:grid
               lg:w-full
               lg:max-w-[1524px]
-              lg:grid-cols-6
+              lg:grid-cols-7
               lg:justify-items-center
               lg:gap-4
               lg:px-0
@@ -550,6 +590,30 @@ function Vehicles({ browseMode = false, featured = false }) {
             </div>
           </div>
         )}
+
+        {/* ACTIVE FILTER RESET */}
+        {!inventoryLoading &&
+          !inventoryError &&
+          displayedVehicles.length > 0 &&
+          hasActiveFilters && (
+            <div className="mt-6 flex w-full justify-center">
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="
+                  rounded-lg
+                  bg-[#233D4D]
+                  px-6
+                  py-3
+                  font-semibold
+                  text-white
+                  hover:opacity-90
+                "
+              >
+                Clear Filters
+              </button>
+            </div>
+          )}
 
         {/* VEHICLE RESULTS */}
         {inventoryLoading ? (

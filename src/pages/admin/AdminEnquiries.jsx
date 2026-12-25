@@ -35,6 +35,32 @@ function formatDate(value) {
   });
 }
 
+export function EnquiryNotificationBanner({ notification }) {
+  if (!notification?.message) {
+    return null;
+  }
+
+  if (notification.error) {
+    return (
+      <p
+        role="alert"
+        className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+      >
+        {notification.message}
+      </p>
+    );
+  }
+
+  return (
+    <p
+      role="status"
+      className="rounded-xl border border-[#EAECF0] bg-white p-4 text-sm text-[#233D4D]"
+    >
+      {notification.message}
+    </p>
+  );
+}
+
 function AdminEnquiries() {
   const [type, setType] = useState("contact");
   const [status, setStatus] = useState("all");
@@ -42,7 +68,7 @@ function AdminEnquiries() {
   const [refresh, setRefresh] = useState(0);
   const [expandedId, setExpandedId] = useState(null);
   const [savingId, setSavingId] = useState(null);
-  const [notification, setNotification] = useState("");
+  const [notification, setNotification] = useState({ message: "", error: false });
   const [snapshot, setSnapshot] = useState({ key: null, items: [], total: 0, totalPages: 0, error: "" });
 
   const config = enquiryTypes[type];
@@ -107,13 +133,13 @@ function AdminEnquiries() {
     setStatus("all");
     setPage(1);
     setExpandedId(null);
-    setNotification("");
+    setNotification({ message: "", error: false });
   }
 
   async function updateStatus(enquiry, nextStatus) {
     if (savingId || nextStatus === enquiry.status) return;
     setSavingId(enquiry._id);
-    setNotification("");
+    setNotification({ message: "", error: false });
 
     try {
       const result = await apiRequest(
@@ -127,10 +153,16 @@ function AdminEnquiries() {
       if (result?.success !== true || result?.enquiry?.status !== nextStatus) {
         throw new Error("Unexpected status update response.");
       }
-      setNotification("Enquiry status updated successfully.");
+      setNotification({
+        message: "Enquiry status updated successfully.",
+        error: false,
+      });
       setRefresh((value) => value + 1);
     } catch (error) {
-      setNotification(error.message || "Unable to update enquiry status.");
+      setNotification({
+        message: error.message || "Unable to update enquiry status.",
+        error: true,
+      });
     } finally {
       setSavingId(null);
     }
@@ -149,7 +181,7 @@ function AdminEnquiries() {
           type="button"
           disabled={loading}
           onClick={() => {
-            setNotification("");
+            setNotification({ message: "", error: false });
             setRefresh((value) => value + 1);
           }}
           className="inline-flex items-center gap-2 rounded-xl border border-[#EAECF0] bg-white px-4 py-3 text-sm font-semibold text-[#233D4D] hover:bg-[#EAECF0] disabled:opacity-50"
@@ -203,11 +235,7 @@ function AdminEnquiries() {
         </p>
       </div>
 
-      {notification && (
-        <p role="status" className="rounded-xl border border-[#EAECF0] bg-white p-4 text-sm text-[#233D4D]">
-          {notification}
-        </p>
-      )}
+      <EnquiryNotificationBanner notification={notification} />
 
       {loading ? (
         <p role="status" className="rounded-xl bg-white p-6 text-[#233D4D]">Loading {config.title.toLowerCase()}...</p>

@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   CalendarDays,
   CarFront,
+  CreditCard,
   Inbox,
   LayoutDashboard,
   LogOut,
@@ -67,6 +68,19 @@ function AdminLayout() {
           >
             <CalendarDays size={19} />
             Bookings
+          </NavLink>
+
+          <NavLink
+            to="/admin/reconciliation"
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-xl px-4 py-3
+    text-sm font-semibold transition-colors ${
+      isActive ? "bg-[#F87927] text-white" : "text-white/80 hover:bg-white/10"
+    }`
+            }
+          >
+            <CreditCard size={19} />
+            Reconciliation
           </NavLink>
 
           <NavLink

@@ -480,9 +480,8 @@ function AdminVehicles() {
 
       <p className="mt-5 text-sm leading-6 text-[#3D3D3D]/65">
         Manage your fleet by adding vehicles, updating their specifications and
-        rental prices, or changing their listing and operational status. Vehicle
-        image management and scheduled availability restrictions will be
-        integrated in the next phase.
+        rental prices, managing vehicle photos and scheduled availability
+        blocks, or changing their listing and operational status.
       </p>
     </section>
   );

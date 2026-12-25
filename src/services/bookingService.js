@@ -7,26 +7,18 @@ export function getRentalQuote({ vehicleId, pickupAt, returnAt }) {
   });
 }
 
-export function getRentalAvailability({
-  vehicleId,
-  pickupAt,
-  returnAt,
-}) {
+export function getRentalAvailability({ vehicleId, pickupAt, returnAt }) {
   const params = new URLSearchParams({
     pickupAt,
     returnAt,
   });
 
   return apiRequest(
-    `/api/vehicles/${encodeURIComponent(vehicleId)}/availability?${params.toString()}`
+    `/api/vehicles/${encodeURIComponent(vehicleId)}/availability?${params.toString()}`,
   );
 }
 
-export function submitBookingRequest({
-  vehicleId,
-  pickupAt,
-  returnAt,
-}) {
+export function submitBookingRequest({ vehicleId, pickupAt, returnAt }) {
   return apiRequest("/api/bookings", {
     method: "POST",
     authenticated: true,
@@ -38,4 +30,52 @@ export function submitBookingRequest({
       returnLocation: { type: "office" },
     },
   });
+}
+
+export function getMyBookings({ page = 1, limit = 10 } = {}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+
+  return apiRequest(`/api/bookings/my?${params.toString()}`, {
+    authenticated: true,
+  });
+}
+
+export function getMyBookingById(bookingId) {
+  return apiRequest(`/api/bookings/${encodeURIComponent(bookingId)}`, {
+    authenticated: true,
+  });
+}
+
+export function cancelMyBooking(bookingId, reason = "") {
+  const trimmed = typeof reason === "string" ? reason.trim() : "";
+
+  return apiRequest(`/api/bookings/${encodeURIComponent(bookingId)}/cancel`, {
+    method: "PATCH",
+    authenticated: true,
+    ...(trimmed ? { body: { reason: trimmed } } : {}),
+  });
+}
+
+export function acquireCheckoutLock(bookingId) {
+  return apiRequest(
+    `/api/bookings/${encodeURIComponent(bookingId)}/checkout/lock`,
+    {
+      method: "POST",
+      authenticated: true,
+    },
+  );
+}
+
+export function releaseCheckoutLock(bookingId, lockToken) {
+  return apiRequest(
+    `/api/bookings/${encodeURIComponent(bookingId)}/checkout/release`,
+    {
+      method: "POST",
+      authenticated: true,
+      body: { lockToken },
+    },
+  );
 }
