@@ -9,7 +9,7 @@ function BookingPageHeader({ vehicle }) {
         className="flex flex-wrap items-center gap-2 text-sm"
       >
         <Link
-          to="/#vehicles"
+          to="/vehicles"
           className="text-[#3D3D3D]/60 transition-colors hover:text-[#F87927]"
         >
           Vehicles
